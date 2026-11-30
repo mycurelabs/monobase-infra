@@ -34,7 +34,7 @@ securityBaseline:
 mycure-dashboard:
   # Pinned here (not base.yaml) so mycure-demo, which inherits base, is not bumped.
   image:
-    tag: "0.14.34"
+    tag: "0.14.35"
   resources:
     requests:
       cpu: 10m
@@ -102,7 +102,12 @@ hapihub:
     # 2026-03-10 (unlocked pre-check); 0115-0117/0121 are SELECT 1 stubs (indexes built CONCURRENTLY by
     # the concurrent migrator); 0118/0120 idempotent; 0119/0122-0125 bare CREATE TABLE / ADD COLUMN on
     # new tables + support_tickets(_messages)(_history). Applied on preprod via CARE b0002b3e (same journal).
-    tag: "11.20.137"
+    # 11.20.162 applies 15 migrations (0126-0140) over prod high-water 0125 (121 ledger rows; all 15
+    # `when` values newer, in order). 0126/0130-0132/0134/0136 are SELECT 1 stubs (indexes built
+    # CONCURRENTLY by the concurrent migrator); 0127/0128 are no-op stubs (data changes moved to operator
+    # scripts backfill-6214/6217, NOT run by this bump); 0129/0133/0135/0137-0140 bare CREATE TABLE /
+    # nullable ADD COLUMN. Preflight on prod 11-30: none of the 7 tables or 11 columns exist. No DROP/DELETE.
+    tag: "11.20.162"
   cache:
     # Response cache OFF in prod — interim mitigation for the single-hot-key
     # bentocache stampede that wedged prod (#179, #2839, #2617). The serve-stale
@@ -380,9 +385,8 @@ hapihubWorker:
 # ===== HEALTHCARE: Frontend Application =====
 mycure:
   image:
-    # Ships with hapihub 11.20.126 — expects an API carrying the 0098
-    # medical_records.updated_by changes, so these two move together.
-    tag: "10.25.146"
+    # Ships with hapihub 11.20.162 (release 60039fa1b): these two move together.
+    tag: "10.25.171"
   resources:
     requests:
       cpu: 10m
