@@ -107,7 +107,12 @@ hapihub:
     # CONCURRENTLY by the concurrent migrator); 0127/0128 are no-op stubs (data changes moved to operator
     # scripts backfill-6214/6217, NOT run by this bump); 0129/0133/0135/0137-0140 bare CREATE TABLE /
     # nullable ADD COLUMN. Preflight on prod 11-30: none of the 7 tables or 11 columns exist. No DROP/DELETE.
-    tag: "11.20.162"
+    # 11.20.163 applies 1 migration (0141_6972_worklist_sort_keys) over 136 ledger rows: nullable
+    # `_sort_*` columns on diagnostic_order_tests(_history)/diagnostic_orders plus 3 functions and 4
+    # triggers (incl. AFTER on personal_details), lock_timeout 10s; then the concurrent migrator builds
+    # 20 idx_diagnostic_order*_sort_* indexes CONCURRENTLY. Operator script backfill-6972 fills the keys
+    # for existing rows (run separately). Preflight on prod 11-30: no _sort_ columns, indexes or triggers.
+    tag: "11.20.163"
   cache:
     # Response cache OFF in prod — interim mitigation for the single-hot-key
     # bentocache stampede that wedged prod (#179, #2839, #2617). The serve-stale
