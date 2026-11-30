@@ -393,8 +393,8 @@ hapihubWorker:
 # ===== HEALTHCARE: Frontend Application =====
 mycure:
   image:
-    # Ships with hapihub 11.20.162 (release 60039fa1b): these two move together.
-    tag: "10.25.171"
+    # Ships with hapihub 11.20.163 (main 579e09449): these two move together.
+    tag: "10.25.172"
   resources:
     requests:
       cpu: 10m
