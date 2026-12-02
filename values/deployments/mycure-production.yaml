@@ -845,8 +845,11 @@ cadence:
   # OOM fix (2.1.99+2.1.100+2.1.101) + the 2.1.102 PathId::ZERO guard. relay n0; 13Gi; RUST_BACKTRACE=full
   # kept until no-more-139 confirmed. sha256:582b10a6ef7db764af2d24bbcdd84d5def8b1014427c408b1145a643e9dad231
   # 2.1.108 (2026-11-12): built from mono main 498ef8b7a. sha256:585d8fe193e43207b659aa74f3a1c842b9a1765bfeae8cf4048a1e19ade2284a
+  # 2.1.109 (2026-12-02): built from mono main fb0829b3f (#7045). The hub's schema fingerprint skips the
+  # Postgres-only _sort_* columns (#6972), so boxes on Maestro 2.1.126 pass admission again.
+  # sha256:3c59d11b3a677d35a587c2f5f11c26812de4439e2fc63815900d5a9272292736
   image:
-    tag: "2.1.108"
+    tag: "2.1.109"
   # Read-idle: how long a catch-up serve stream stays alive on an idle read. 600s keeps the hub from
   # killing serves on slow single large frame bodies (keepalives bridge inter-frame idle, not intra-frame).
   # Safe at 600s as of 2.1.97: the payload-BYTE budget bounds concurrent live payload to 2GB regardless of
