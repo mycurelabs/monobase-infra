@@ -1,0 +1,20 @@
+{{- /*
+  ArgoCD Application: HapiHub Export Worker (exports only)
+
+  Third Helm release of the hapihub chart, same image/config as the API
+  release, running only the export job (RUN_WORKERS=export/requests, pg-boss
+  queue `export-process`). Exports are long and memory-heavy: on the general
+  hapihub-worker one export that ran out of memory restarted email, webhooks,
+  PRM and the audit sink with it, and a long export held up every other
+  export. Its own pod confines an export crash to exports and gives exports
+  their own memory limit and replica count (more replicas = more exports at
+  once; pg-boss shares the queue between consumers).
+
+  When this is enabled, the overlay MUST also set hapihubWorker.config.RUN_WORKERS
+  to an explicit list WITHOUT export/requests, or both releases run exports.
+
+  Overrides live under hapihubExportWorker in the deployment overlay. The
+  Application, its deep-merge and its one-owner guards are shared with
+  hapihub-worker: see _hapihub-worker.tpl.
+*/ -}}
+{{- include "argocd-applications.hapihubWorkerApplication" (dict "root" . "key" "hapihubExportWorker" "release" "hapihub-export-worker") }}
