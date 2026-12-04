@@ -187,7 +187,8 @@ hapihub:
     CORS_ORIGINS: "https://mycure.localfirsthealth.com,https://mycurelocal.localfirsthealth.com,https://mycure-myaccount.localfirsthealth.com,https://mycure-dashboard.localfirsthealth.com,https://mycure-pxp.localfirsthealth.com,https://mycure-reconstruct.localfirsthealth.com,https://mycure-reconstruct.web.app,https://mycure-reconstruct.firebaseapp.com,https://mycure.md,https://www.mycure.md,https://mycureapp.com,https://www.mycureapp.com,https://mycure-website.localfirsthealth.workers.dev,https://portal.mycure.md,https://portal.mycureapp.com,https://mycure-portal.localfirsthealth.workers.dev"
     STORAGE_DOWNLOAD_URL_HOST: "https://hapihub-next.localfirsthealth.com"
     # mono#2114: background jobs (exports, email, doc-ingestion, PDF/Chromium)
-    # moved to the hapihub-worker release below — a single export/PDF
+    # moved to the hapihub-worker release below (exports to the
+    # hapihub-export-worker release) — a single export/PDF
     # job landing on an API pod ballooned it toward the memory limit.
     RUN_WORKERS: "false"
 
@@ -340,7 +341,14 @@ hapihubWorker:
       memory: 4Gi
 
   config:
-    RUN_WORKERS: "true"
+    # Every hapihub worker EXCEPT export/requests, which runs on the
+    # hapihub-export-worker release below. An explicit list instead of "true",
+    # so a worker id added in a newer hapihub image does NOT run anywhere until
+    # it is added here (its jobs queue up meanwhile). When bumping hapihub,
+    # compare this list with the ids passed to $workerEnabled(...) in
+    # services/hapihub/src (monobase-mycure); 11.20.163 gates exactly these
+    # 14 plus export/requests.
+    RUN_WORKERS: "audit/audit-write,audit/sink,billing/items,booking,care/proactive,email/emails,inventory/trackers,medical/encounter-bulk-ends,medical/refills,ontology-actions/outbox-relay,prm/automation,prm/messages,webhooks/deliveries,webhooks/events"
     # infra#357: the worker is the SOLE audit-sink deliverer (single emitter —
     # RUN_WORKERS=true + AUDIT_SINK_URL; the API release has neither). When the
     # URL is set the sink starts on boot, signs each POST with AUDIT_SINK_SECRET
@@ -384,6 +392,53 @@ hapihubWorker:
 
   # Fixed single replica — job throughput does not need an HPA, and pg-boss
   # handles multi-consumer anyway if this is ever raised.
+  autoscaling:
+    enabled: false
+
+  podDisruptionBudget:
+    enabled: false
+
+# Exports only (hapihub job `export-process`), off the general worker above so a
+# long or memory-heavy export cannot restart email/webhooks/PRM/audit sink, and
+# exports no longer wait behind each other on one shared process. Same image and
+# config as hapihub (deep-merged, see charts/argocd-applications/templates/
+# _hapihub-worker.tpl); hapihubWorker.config.RUN_WORKERS above leaves
+# export/requests out so exactly one release runs it.
+hapihubExportWorker:
+  enabled: true
+
+  # One export at a time per replica (the export queue sets no concurrency).
+  # Raise to run more exports at once; pg-boss shares the queue.
+  replicaCount: 1
+
+  # Same shape as hapihubWorker. The limit stays 4Gi because the JS heap is
+  # capped at 3GiB by the inherited BUN_JSC_forceRAMSize (hapihub.env above,
+  # a list, so overriding it here would mean restating every entry).
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+    limits:
+      cpu: "2"
+      memory: 4Gi
+
+  config:
+    RUN_WORKERS: "export/requests"
+
+  # No external traffic: keep the Service (probes) but no routes.
+  gateway:
+    enabled: false
+    storageRoute:
+      enabled: false
+    snippetsPolicy:
+      enabled: false
+
+  # The API release owns the session and dpop_jti_seen prune CronJobs.
+  pruneExpiredSessions:
+    enabled: false
+  pruneExpiredDpopJti:
+    enabled: false
+
   autoscaling:
     enabled: false
 

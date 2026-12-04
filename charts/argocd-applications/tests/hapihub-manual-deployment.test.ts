@@ -161,3 +161,28 @@ describe("hapihub manualDeployment root and child render contract", () => {
     });
   }
 });
+
+// The export-only worker is a third hapihub release. Exactly one release may run
+// each worker id, and it must share the worker one-owner guards above.
+describe("hapihub export worker", () => {
+  const runWorkers = (docs: any[]) => docs.find((doc) => doc.kind === "ConfigMap").data.RUN_WORKERS;
+
+  test("production runs exports only on the export worker", () => {
+    const docs = root("production");
+    expect(runWorkers(child(application(docs, "hapihub")))).toBe("false");
+    expect(runWorkers(child(application(docs, "hapihub-export-worker")))).toBe("export/requests");
+    const general = runWorkers(child(application(docs, "hapihub-worker")));
+    expect(general).not.toBe("true");
+    expect(general.split(",")).not.toContain("export/requests");
+  });
+
+  test("export worker cannot arm migrate, provision or dpop provision hooks", () => {
+    const docs = root("production", [
+      "hapihub.roleSplit.enabled=true",
+      "hapihub.pruneExpiredDpopJti.enabled=true",
+      "hapihubExportWorker.roleSplit.provision.enabled=true",
+      "hapihubExportWorker.roleSplit.migrateJob.enabled=true",
+    ]);
+    expect(hooks(child(application(docs, "hapihub-export-worker")))).toEqual([]);
+  });
+});
