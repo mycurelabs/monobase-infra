@@ -112,7 +112,11 @@ hapihub:
     # triggers (incl. AFTER on personal_details), lock_timeout 10s; then the concurrent migrator builds
     # 20 idx_diagnostic_order*_sort_* indexes CONCURRENTLY. Operator script backfill-6972 fills the keys
     # for existing rows (run separately). Preflight on prod 11-30: no _sort_ columns, indexes or triggers.
-    tag: "11.20.163"
+    # 11.20.168 applies 1 migration (0142_7127_census_visit_date_index): SELECT 1 stub, the concurrent
+    # migrator builds idx_billing_items_facility_invoice_created_desc_nl CONCURRENTLY. No column changes
+    # (cadence schema fingerprint unaffected; fleet stays on maestro 2.1.126). #7255 enforces "Update
+    # Finalized": backfill-7255-update-finalized-records.sql run after rollout (audit 12-13: 4 memberships).
+    tag: "11.20.168"
   cache:
     # Response cache OFF in prod — interim mitigation for the single-hot-key
     # bentocache stampede that wedged prod (#179, #2839, #2617). The serve-stale
@@ -393,8 +397,8 @@ hapihubWorker:
 # ===== HEALTHCARE: Frontend Application =====
 mycure:
   image:
-    # Ships with hapihub 11.20.163 (main 579e09449): these two move together.
-    tag: "10.25.172"
+    # Ships with hapihub 11.20.168: these two move together (EMR v2 default, #7255 permission UI).
+    tag: "10.25.178"
   resources:
     requests:
       cpu: 10m
