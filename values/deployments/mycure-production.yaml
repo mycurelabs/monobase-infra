@@ -34,7 +34,7 @@ securityBaseline:
 mycure-dashboard:
   # Pinned here (not base.yaml) so mycure-demo, which inherits base, is not bumped.
   image:
-    tag: "0.14.36"
+    tag: "0.14.37"
   resources:
     requests:
       cpu: 10m
