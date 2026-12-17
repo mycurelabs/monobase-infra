@@ -34,7 +34,7 @@ securityBaseline:
 mycure-dashboard:
   # Pinned here (not base.yaml) so mycure-demo, which inherits base, is not bumped.
   image:
-    tag: "0.14.37"
+    tag: "0.14.38"
   resources:
     requests:
       cpu: 10m
@@ -116,7 +116,10 @@ hapihub:
     # migrator builds idx_billing_items_facility_invoice_created_desc_nl CONCURRENTLY. No column changes
     # (cadence schema fingerprint unaffected; fleet stays on maestro 2.1.126). #7255 enforces "Update
     # Finalized": backfill-7255-update-finalized-records.sql run after rollout (audit 12-13: 4 memberships).
-    tag: "11.20.168"
+    # 11.20.169 applies 0 Drizzle migrations; the concurrent migrator (5116_usage_report_indexes) builds
+    # idx_medical_records_facility_created_at_by (INCLUDE created_by, on the 34 GB heap) and the partial
+    # idx_audit_events_signin_actor_occurred (action = 'auth.sign_in') CONCURRENTLY at boot. No column changes.
+    tag: "11.20.169"
   cache:
     # Response cache OFF in prod — interim mitigation for the single-hot-key
     # bentocache stampede that wedged prod (#179, #2839, #2617). The serve-stale
